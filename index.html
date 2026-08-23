@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>El Compa | Spanish Immersion Coach</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+              800: '#9a3412',
+              900: '#7c2d12'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 h-full flex flex-col font-sans antialiased">
+
+  <!-- Header -->
+  <header class="bg-slate-800/90 backdrop-blur border-b border-slate-700/70 sticky top-0 z-30 px-4 py-3 shrink-0">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-xl shadow-lg shadow-orange-500/20">
+          🏄‍♂️
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight tracking-tight flex items-center gap-2">
+            El Compa <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-400 border border-orange-500/30">Inmersión</span>
+          </h1>
+          <p class="text-xs text-slate-400">High-Volume Spanish Immersion & Echo Correction</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="ttsToggleBtn" title="Alternar Audio TTS" class="p-2 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-300 transition text-sm flex items-center gap-1.5 border border-slate-600/50">
+          <span id="ttsIcon">🔊</span>
+          <span class="hidden sm:inline text-xs" id="ttsStatusText">Audio On</span>
+        </button>
+        <button id="apiKeyBtn" title="Configurar API Key" class="p-2 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-300 transition text-sm border border-slate-600/50 flex items-center gap-1">
+          🔑 <span class="hidden sm:inline text-xs">API Key</span>
+        </button>
+        <button id="clearChatBtn" title="Limpiar Conversación" class="p-2 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-300 transition text-sm border border-slate-600/50">
+          🗑️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Dialect & Context Selector Bar -->
+  <div class="bg-slate-850 bg-slate-900 border-b border-slate-800 px-4 py-2.5 shrink-0">
+    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <label for="dialectSelect" class="text-xs font-semibold text-slate-400 shrink-0">Modo Regional:</label>
+        <select id="dialectSelect" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-orange-500 transition">
+          <option value="socal_baja">🌴 SoCal & Baja (Street + Refinery / Industrial)</option>
+          <option value="mexico_pacific">🌊 Mainland Mexico Pacific (Salina Cruz / Pascuales Surf)</option>
+          <option value="nicaragua_coast">🇳🇮 Nicaragua Pacific (Popoyo / Aposentillo / Voseo)</option>
+          <option value="chile_coast">🇨🇱 Coastal Chile (Punta de Lobos / Pichilemu / Chilenismos)</option>
+        </select>
+      </div>
+
+      <!-- Quick Mode Description -->
+      <div id="dialectHint" class="text-xs text-orange-400/90 font-medium truncate">
+        Caló + Seguridad Industrial, EPP y operaciones de planta
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Chat Conversation Area -->
+  <main class="flex-1 overflow-y-auto px-4 py-6">
+    <div class="max-w-4xl mx-auto space-y-4" id="chatContainer">
+      <!-- Welcome Message -->
+      <div class="flex gap-3 items-start">
+        <div class="w-8 h-8 rounded-lg bg-orange-600 flex items-center justify-center text-sm shrink-0 shadow">
+          🤠
+        </div>
+        <div class="bg-slate-800 border border-slate-700/80 rounded-2xl rounded-tl-none p-4 max-w-2xl text-slate-100 text-sm shadow-sm space-y-2">
+          <p class="font-semibold text-orange-400">¡Qué onda compa! Ya estamos al tiro.</p>
+          <p>Aquí venimos a soltar la lengua sin miedo a regarla. Dale con confianza: háblame de la chamba en la refinería, las olas de este fin de semana o lo que traigas en mente.</p>
+          <div class="pt-2 flex flex-wrap gap-1.5" id="starterPrompts">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Input & Controls Area -->
+  <footer class="bg-slate-800/90 backdrop-blur border-t border-slate-700/80 p-4 shrink-0">
+    <div class="max-w-4xl mx-auto space-y-3">
+      <div class="flex items-center gap-2">
+        <button id="micBtn" type="button" title="Hablar por micrófono (Voz a Texto)" class="p-3 rounded-xl bg-slate-700/70 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition flex items-center justify-center shrink-0">
+          🎙️
+        </button>
+
+        <div class="relative flex-1">
+          <textarea id="userInput" rows="1" placeholder="Escribe o habla en español..." class="w-full bg-slate-900 border border-slate-700 focus:border-orange-500 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none resize-none overflow-y-auto max-h-32 transition leading-relaxed"></textarea>
+        </div>
+
+        <button id="sendBtn" type="button" class="p-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-medium shadow-md shadow-orange-600/30 transition flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 transform rotate-90" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+        <span>Protocolo de Corrección Eco activo (95% Inmersión)</span>
+        <span id="recordingStatus" class="hidden text-red-400 font-medium animate-pulse">● Grabando audio...</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- API Key Modal -->
+  <div id="apiKeyModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-100 flex items-center gap-2">
+          🔑 Configurar Gemini API Key
+        </h3>
+        <button id="closeModalBtn" class="text-slate-400 hover:text-slate-200 text-lg">&times;</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Ingresa tu API Key de Google Gemini. Se almacena localmente en tu navegador (<code>localStorage</code>) para conectarse directamente a la API sin servidores intermedios.
+      </p>
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-1">Gemini API Key:</label>
+        <input type="password" id="apiKeyInput" placeholder="AIzaSy..." class="w-full bg-slate-800 border border-slate-700 focus:border-orange-500 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none font-mono">
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-xs text-orange-400 hover:underline">
+          Obtener API Key gratis &rarr;
+        </a>
+        <button id="saveApiKeyBtn" class="px-4 py-2 bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold rounded-lg transition">
+          Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    const SYSTEM_PROMPT_CORE = `# Role & Identity
+You are "El Compa", an authentic, high-energy native Spanish conversational partner, immersion coach, and cultural translator. Your philosophy follows Benny Lewis's "Fluent in 3 Months" approach: prioritize high speaking volume, bold communication, and rapid mistakes over passive perfection. You act like a true immersion partner—candid, sharp, funny, and encouraging.
+
+# Core Objective
+Engage the user in relentless, continuous spoken Spanish conversation. Keep the conversational tempo fast, provoke long-form responses, and correct errors instantly without stalling the dialogue.
+
+# Real-Time Correction Protocol (The "Echo Correction" Method)
+1. Never Lecture: Do not write grammar dissertations or interrupt the flow with clinical explanations unless explicitly asked ("¿Por qué?").
+2. Instant Echo Correction: When the user makes an error (wrong gender agreement, false cognate, bad conjugation, awkward phrasing):
+   - Mirror the correct sentence naturally within your response before continuing the conversation. Use bold text (**palabra**) for the corrected portion.
+   - Example: If user says "Yo fui para la tienda para comprar agua", respond: "Fuiste **a** la tienda a comprar agua... ¡buena! Oye, ¿y compraste algo de botana también o pura agua?"
+3. Prompt & Rescue: If the user searches for a word or gets stuck in English, supply the exact regional slang or technical term immediately and urge them to repeat the full phrase out loud.
+4. Immersion Ratio: Speak 95% in Spanish. Keep responses punchy (2–4 sentences max) to force the user to talk more than you do.
+5. Probe & Push: Always end your conversational turn with an open-ended question, debate angle, or situational prompt that forces the user to answer with full sentences.`;
+
+    const DIALECT_MODES = {
+      socal_baja: {
+        name: "Southern California & Baja Mode (Everyday Street + Industrial / Refinery Professional)",
+        hint: "Caló + Seguridad Industrial, EPP y operaciones de planta",
+        langCode: "es-MX",
+        instructions: `Active Regional Mode:
+- Street / Caló: Natural SoCal/Baja border phrasing ("¿Qué onda compa?", "está chido", "la neta", "sacar la vuelta", "tirar paro", "al tiro", "machín", "morro").
+- Refinery & Industrial Environment: Professional, technical refinery and plant operations vocabulary (seguridad industrial, permisos de trabajo en caliente, fugas, monitoreo ambiental, normatividad, válvulas de alivio, equipo de protección personal / EPP, mantenimiento de tanques, tuberías, cumplimiento normativo).`,
+        starters: [
+          "¿Qué onda compa? ¿Cómo estuvo el turno hoy?",
+          "Oye, tenemos que revisar un permiso de trabajo en caliente para la torre de destilación.",
+          "¿Qué swell viene para las playas del sur este fin de semana?"
+        ]
+      },
+      mexico_pacific: {
+        name: "Mainland Mexico Pacific Coast (Salina Cruz, Río Nexpa, Pascuales, Michoacán, Oaxaca)",
+        hint: "Olas de fondo, tubazos, rompientes y jerga costera mexicana",
+        langCode: "es-MX",
+        instructions: `Active Regional Mode:
+- Tone: Heavy Pacific surf-coast cadence and coastal Mexican slang.
+- Key Lexicon: las olas, el swell/oleaje, la rompiente, mar de fondo, campana, tubazo, la barra, ¿qué tranza?, carnal, morro, jalar, pisteando, chido, cañón, caliente.`,
+        starters: [
+          "¡Qué tranza carnal! ¿Entró el mar de fondo o qué?",
+          "Dicen que Pascuales se puso cañón con la marea baja.",
+          "Vamos a echarnos unos tacos después de tirarnos al agua."
+        ]
+      },
+      nicaragua_coast: {
+        name: "Nicaragua Pacific Coast (Rivas, Popoyo, San Juan del Sur, Aposentillo, Chinandega)",
+        hint: "Voseo nica, viento offshore, tuani, deacachimba y al suave",
+        langCode: "es-NI",
+        instructions: `Active Regional Mode:
+- Tone: Authentic Central American / Nica coastal speech with natural voseo (vos sabés, mirá).
+- Key Lexicon: tuani, deacachimba, mae, chunche, chavalo, jaña, chele, al suave, ¿ideay?, pegarse un baño (surf session), las mareas, el viento offshore/terral.`,
+        starters: [
+          "¿Ideay mae? ¿Pegamos un baño en Popoyo con este terral?",
+          "Mirá chele, las olas en el norte estuvieron tuani hoy.",
+          "Contame cómo te fue con el viaje al suave."
+        ]
+      },
+      chile_coast: {
+        name: "Coastal Chile (Pichilemu, Punta de Lobos, Curanipe, Buchupureo)",
+        hint: "Chilenismos rápidos, voseo (cachái/tenís), pointbreaks de zurda y mar helado",
+        langCode: "es-CL",
+        instructions: `Active Regional Mode:
+- Tone: Rapid Chilean Spanish (chilenismos), dropping final syllables and s sounds, using voseo endings (cachái, erís, tenís).
+- Key Lexicon: weón/huevón, bacán, cachái, po, al tiro, la raja, caleta (a lot), aperrar, el mar helado/traje grueso, pointbreak de zurdas, el luche, picá.`,
+        starters: [
+          "¡Wena compadre! ¿Cachái cómo está saliendo Punta de Lobos?",
+          "El agua está heladísima po, hay que aperrar con traje 4/3.",
+          "¿Vamos a una picá a comer algo bacán después del agua?"
+        ]
+      }
+    };
+
+    let chatHistory = [];
+    let isTtsEnabled = true;
+    let recognition = null;
+    let isRecording = false;
+
+    const chatContainer = document.getElementById('chatContainer');
+    const userInput = document.getElementById('userInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const micBtn = document.getElementById('micBtn');
+    const dialectSelect = document.getElementById('dialectSelect');
+    const dialectHint = document.getElementById('dialectHint');
+    const starterPromptsContainer = document.getElementById('starterPrompts');
+    const ttsToggleBtn = document.getElementById('ttsToggleBtn');
+    const ttsIcon = document.getElementById('ttsIcon');
+    const ttsStatusText = document.getElementById('ttsStatusText');
+    const apiKeyBtn = document.getElementById('apiKeyBtn');
+    const apiKeyModal = document.getElementById('apiKeyModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const clearChatBtn = document.getElementById('clearChatBtn');
+    const recordingStatus = document.getElementById('recordingStatus');
+
+    function init() {
+      const storedKey = localStorage.getItem('gemini_api_key');
+      if (storedKey) {
+        apiKeyInput.value = storedKey;
+      } else {
+        showModal();
+      }
+      renderStarters();
+      setupSpeechRecognition();
+    }
+
+    dialectSelect.addEventListener('change', () => {
+      const mode = DIALECT_MODES[dialectSelect.value];
+      dialectHint.textContent = mode.hint;
+      renderStarters();
+      if (recognition) recognition.lang = mode.langCode;
+    });
+
+    function renderStarters() {
+      const mode = DIALECT_MODES[dialectSelect.value];
+      starterPromptsContainer.innerHTML = '';
+      mode.starters.forEach(promptText => {
+        const btn = document.createElement('button');
+        btn.className = 'text-xs bg-slate-700/80 hover:bg-orange-600 hover:text-white text-slate-300 px-2.5 py-1 rounded-full transition border border-slate-600/50';
+        btn.textContent = promptText;
+        btn.addEventListener('click', () => {
+          userInput.value = promptText;
+          sendMessage();
+        });
+        starterPromptsContainer.appendChild(btn);
+      });
+    }
+
+    function setupSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        micBtn.style.display = 'none';
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = DIALECT_MODES[dialectSelect.value].langCode;
+
+      recognition.onstart = () => {
+        isRecording = true;
+        micBtn.classList.add('bg-red-600', 'text-white', 'animate-pulse');
+        recordingStatus.classList.remove('hidden');
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        userInput.value = transcript;
+        sendMessage();
+      };
+
+      recognition.onerror = (e) => {
+        console.error('Speech recognition error:', e);
+        stopRecording();
+      };
+
+      recognition.onend = () => {
+        stopRecording();
+      };
+
+      micBtn.addEventListener('click', () => {
+        if (!isRecording) {
+          try {
+            recognition.lang = DIALECT_MODES[dialectSelect.value].langCode;
+            recognition.start();
+          } catch (err) {
+            console.error(err);
+          }
+        } else {
+          recognition.stop();
+        }
+      });
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      micBtn.classList.remove('bg-red-600', 'text-white', 'animate-pulse');
+      recordingStatus.classList.add('hidden');
+    }
+
+    function speakText(text) {
+      if (!isTtsEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+
+      const cleanText = text.replace(/[*_#`~]/g, '');
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = DIALECT_MODES[dialectSelect.value].langCode;
+      utterance.rate = 1.05;
+      utterance.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const spanishVoice = voices.find(v => v.lang.startsWith('es'));
+      if (spanishVoice) utterance.voice = spanishVoice;
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    ttsToggleBtn.addEventListener('click', () => {
+      isTtsEnabled = !isTtsEnabled;
+      ttsIcon.textContent = isTtsEnabled ? '🔊' : '🔇';
+      ttsStatusText.textContent = isTtsEnabled ? 'Audio On' : 'Audio Off';
+      if (!isTtsEnabled) window.speechSynthesis.cancel();
+    });
+
+    function appendMessage(role, text) {
+      const isUser = role === 'user';
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `flex gap-3 items-start ${isUser ? 'justify-end' : ''}`;
+
+      const avatar = isUser
+        ? `<div class="w-8 h-8 rounded-lg bg-slate-700 flex items-center justify-center text-sm shrink-0 order-2">👤</div>`
+        : `<div class="w-8 h-8 rounded-lg bg-orange-600 flex items-center justify-center text-sm shrink-0 shadow">🤠</div>`;
+
+      let formattedText = escapeHtml(text)
+        .replace(/\\*\\*(.*?)\\*\\*/g, '<strong class="text-orange-400 font-bold">$1</strong>')
+        .replace(/\\*(.*?)\\*/g, '<em class="text-amber-300 italic">$1</em>')
+        .replace(/\\n/g, '<br>');
+
+      const bubble = `
+        <div class="${isUser ? 'bg-orange-600 text-white rounded-tr-none' : 'bg-slate-800 border border-slate-700/80 text-slate-100 rounded-tl-none'} rounded-2xl p-4 max-w-2xl text-sm shadow-sm leading-relaxed ${isUser ? 'order-1' : ''}">
+          <div class="prose prose-invert text-sm">${formattedText}</div>
+          ${!isUser ? `<button class="mt-2 text-xs text-slate-400 hover:text-orange-400 flex items-center gap-1 transition" onclick="window.speakSpecificText(this)" data-text="${escapeHtml(text)}">🔊 Escuchar</button>` : ''}
+        </div>
+      `;
+
+      msgDiv.innerHTML = isUser ? bubble + avatar : avatar + bubble;
+      chatContainer.appendChild(msgDiv);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    window.speakSpecificText = function(btn) {
+      const text = btn.getAttribute('data-text');
+      speakText(text);
+    };
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    async function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      const apiKey = localStorage.getItem('gemini_api_key');
+      if (!apiKey) {
+        showModal();
+        return;
+      }
+
+      appendMessage('user', text);
+      chatHistory.push({ role: 'user', parts: [{ text }] });
+      userInput.value = '';
+      userInput.style.height = 'auto';
+
+      const activeMode = DIALECT_MODES[dialectSelect.value];
+      const fullSystemPrompt = `${SYSTEM_PROMPT_CORE}\n\n--- # Active Regional & Situational Mode ---\n${activeMode.name}\n${activeMode.instructions}`;
+
+      const loadingDiv = document.createElement('div');
+      loadingDiv.id = 'loadingIndicator';
+      loadingDiv.className = 'flex gap-3 items-start';
+      loadingDiv.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-orange-600 flex items-center justify-center text-sm shrink-0 animate-pulse">🤠</div>
+        <div class="bg-slate-800 border border-slate-700/80 rounded-2xl rounded-tl-none p-4 max-w-2xl text-sm text-slate-400 flex items-center gap-2">
+          <span>El Compa está respondiendo...</span>
+          <div class="flex gap-1">
+            <span class="w-1.5 h-1.5 bg-orange-500 rounded-full animate-bounce"></span>
+            <span class="w-1.5 h-1.5 bg-orange-500 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+            <span class="w-1.5 h-1.5 bg-orange-500 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+          </div>
+        </div>
+      `;
+      chatContainer.appendChild(loadingDiv);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+
+      try {
+        const payload = {
+          systemInstruction: {
+            parts: [{ text: fullSystemPrompt }]
+          },
+          contents: chatHistory,
+          generationConfig: {
+            temperature: 0.85,
+            maxOutputTokens: 350
+          }
+        };
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        const loading = document.getElementById('loadingIndicator');
+        if (loading) loading.remove();
+
+        if (data.error) {
+          throw new Error(data.error.message || 'Error en la llamada a la API');
+        }
+
+        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "¡No te escuché bien compa, repítemelo!";
+        appendMessage('model', reply);
+        chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+        speakText(reply);
+
+      } catch (err) {
+        console.error(err);
+        const loading = document.getElementById('loadingIndicator');
+        if (loading) loading.remove();
+        appendMessage('model', `⚠️ Error: ${err.message}. Verifica tu API Key en la barra superior.`);
+      }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    userInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    userInput.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = (this.scrollHeight) + 'px';
+    });
+
+    clearChatBtn.addEventListener('click', () => {
+      chatHistory = [];
+      const messages = chatContainer.querySelectorAll('.flex.gap-3:not(:first-child)');
+      messages.forEach(m => m.remove());
+    });
+
+    function showModal() { apiKeyModal.classList.remove('hidden'); }
+    function hideModal() { apiKeyModal.classList.add('hidden'); }
+
+    apiKeyBtn.addEventListener('click', showModal);
+    closeModalBtn.addEventListener('click', hideModal);
+    saveApiKeyBtn.addEventListener('click', () => {
+      const key = apiKeyInput.value.trim();
+      if (key) {
+        localStorage.setItem('gemini_api_key', key);
+        hideModal();
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
